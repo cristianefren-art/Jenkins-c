@@ -23,7 +23,13 @@ pipeline {
         }
         stage('Pruebas') {
             steps {
-                sh 'bash tests/test.sh ./trabajo_procesos | tee resultado_pruebas.txt'
+                // Se guarda la salida en un fichero y se conserva el codigo de salida de las pruebas
+                sh '''
+                    bash tests/test.sh ./trabajo_procesos > resultado_pruebas.txt
+                    codigo=$?
+                    cat resultado_pruebas.txt
+                    exit $codigo
+                '''
             }
         }
     }
