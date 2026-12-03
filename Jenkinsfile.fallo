@@ -1,0 +1,39 @@
+pipeline {
+    agent any
+
+    options {
+        timeout(time: 5, unit: 'MINUTES')
+        timestamps()
+    }
+
+    stages {
+        stage('Compilar') {
+            steps {
+                // Compila con avisos: saldra un warning, pero el build continua
+                sh 'gcc -Wall -Wextra -o programa_fallo ProgramaFallo.c'
+            }
+        }
+        stage('Pruebas') {
+            steps {
+                // Falla porque test_fallo.sh devuelve 1 si alguna prueba no pasa
+                sh '''
+                    bash tests/test_fallo.sh ./programa_fallo > resultado_fallo.txt
+                    codigo=$?
+                    cat resultado_fallo.txt
+                    exit $codigo
+                '''
+            }
+        }
+        stage('Publicar') {
+            steps {
+                echo 'Esta etapa no se ejecutara porque Pruebas ha fallado'
+            }
+        }
+    }
+
+    post {
+        always  { archiveArtifacts artifacts: 'resultado_fallo.txt', allowEmptyArchive: true }
+        success { echo 'Todo correcto' }
+        failure { echo 'Build fallido: mira que pruebas no pasan en Console Output' }
+    }
+}
